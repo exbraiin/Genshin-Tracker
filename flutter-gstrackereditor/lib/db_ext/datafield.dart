@@ -67,12 +67,25 @@ class DataField<T extends GsModel<T>> {
                  ),
                ),
              ),
+             if (path != null)
+               BusyWidget(
+                 message: 'Download Image from Clipboard!',
+                 icon: Icons.download_rounded,
+                 onPressed: () async {
+                   await GsImageService.downloadAndResizeFromClipboard(
+                     path,
+                     expectedSize,
+                   );
+                   if (!context.mounted) return;
+                   edit(item);
+                 },
+               ),
              if (expectedSize != null && hasFile)
                BusyWidget(
                  message: 'Resize and cut the image!',
                  icon: Icons.cut_rounded,
                  onPressed: () async {
-                   await cutImageToExpectedSize(file, expectedSize);
+                   await GsImageService.cutAndResizeImage(file, expectedSize);
                    if (!context.mounted) return;
                    edit(item);
                  },

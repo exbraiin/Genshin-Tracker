@@ -2,10 +2,58 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:data_editor/db_ext/data_validator.dart';
+import 'package:data_editor/services/image_downloader.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 
 const _maxCachedImageEntries = 256;
+
+typedef ImageSize = (int, int);
+
+abstract final class GsImageService {
+  static Future<void> downloadAndResizeFromClipboard(
+    String path,
+    ImageSize? size,
+  ) async {
+    final data = await Clipboard.getData('text/plain');
+    var text = data?.text ?? '';
+    if (text.isEmpty) return;
+
+    final idx = text.indexOf('/revision/');
+    if (idx != -1) {
+      text = text.substring(0, idx);
+    }
+    var bytes = await ImageDownloader.getImage(text);
+    if (bytes == null) return;
+
+    if (size != null) {
+      final list = await cutImageBytesToSize(bytes, size);
+      bytes = list != null ? Uint8List.fromList(list) : bytes;
+    }
+
+    await File(path).writeAsBytes(bytes);
+  }
+
+  static Future<void> cutAndResizeImage(
+    File? file,
+    ImageSize expectedSize,
+  ) async {
+    if (file == null) return;
+    final (width, height) = expectedSize;
+    if (width <= 0 || height <= 0) {
+      if (kDebugMode) print('Expected Size must be positive');
+      return;
+    }
+    final bytes = await file.readAsBytes();
+    final output = await cutImageBytesToSize(bytes, expectedSize);
+    if (output == null) return;
+    await file.writeAsBytes(output, flush: true);
+    final path = file.absolute.path;
+    _dimensions.remove(path);
+    _results.removeWhere((key, _) => key.$1 == path);
+  }
+}
 
 class _ImageDimensions({
   required final DateTime modified,
@@ -95,24 +143,19 @@ Future<GsValidLevel> validateImageFile(
 GsValidLevel _validateImageRequest((String, (int, int)?) request) =>
     _validateImageFileSync(File(request.$1), request.$2);
 
-Future<void> cutImageToExpectedSize(File? file, (int, int) expectedSize) async {
-  if (file == null) return;
-  final (width, height) = expectedSize;
-  if (width <= 0 || height <= 0) {
-    throw ArgumentError.value(expectedSize, 'expectedSize', 'Must be positive');
-  }
-  final bytes = await file.readAsBytes();
-  final output = await compute(_fitImageToSize, (bytes, expectedSize));
-  if (output == null) return;
-  await file.writeAsBytes(output, flush: true);
-  final path = file.absolute.path;
-  _dimensions.remove(path);
-  _results.removeWhere((key, _) => key.$1 == path);
+Future<Uint8List?> cutImageBytesToSize(
+  Uint8List bytes,
+  (int, int) expectedSize,
+) {
+  return compute(_fitImageToSize, (bytes, expectedSize));
 }
 
-List<int>? _fitImageToSize((Uint8List, (int, int)) request) {
+Uint8List? _fitImageToSize((Uint8List, (int, int)) request) {
   final decoded = img.decodeImage(request.$1);
-  if (decoded == null) throw const FormatException('Cannot decode image');
+  if (decoded == null) {
+    if (kDebugMode) print('Cannot decode image');
+    return null;
+  }
   final source = img.bakeOrientation(decoded);
   final (width, height) = request.$2;
   if (source.width == width && source.height == height) return null;

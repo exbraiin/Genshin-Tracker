@@ -19,9 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gsdatabase/gsdatabase.dart';
 
-const _fandomBaseUrl = 'https://static.wikia.nocookie.net/gensin-impact';
-const _fandomUrl = '$_fandomBaseUrl/images/4/4a/Site-favicon.ico';
-final _fandomIcon = Image.network(_fandomUrl);
+final _fandomIcon = Image.asset('assets/icons/external/fandom_favicon.png');
 
 class GsConfigs<T extends GsModel<T>> {
   final String title;

@@ -31,6 +31,7 @@ flutter:
     - assets/bg.png
     - assets/icons/food/
     - assets/icons/rarity/
+    - assets/icons/external/
   fonts:
     - family: Comfortaa
       fonts:

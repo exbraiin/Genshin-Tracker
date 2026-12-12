@@ -12,7 +12,7 @@ final class YattaImporter implements ImportApi {
   static final i = YattaImporter._();
 
   @override
-  final icon = Image.network('https://ambr.top/favicon.ico');
+  final icon = Image.asset('assets/icons/external/yatta_favicon.png');
   @override
   final name = 'Yatta';
 
