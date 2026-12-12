@@ -85,7 +85,7 @@ class DataField<T extends GsModel<T>> {
                  message: 'Resize and cut the image!',
                  icon: Icons.cut_rounded,
                  onPressed: () async {
-                   await GsImageService.cutAndResizeImage(file, expectedSize);
+                   await GsImageService.resizeImage(file, expectedSize);
                    if (!context.mounted) return;
                    edit(item);
                  },

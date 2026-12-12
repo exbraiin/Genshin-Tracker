@@ -5,7 +5,6 @@ import 'package:dartx/dartx.dart';
 import 'package:data_editor/configs.dart';
 import 'package:data_editor/db/database.dart';
 import 'package:data_editor/db_ext/datafield.dart';
-import 'package:data_editor/db_ext/image_file_validator.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gsdatabase/gsdatabase.dart';
@@ -115,7 +114,6 @@ class DataValidator {
 Future<Map<String, GsValidLevel>> _validateModels<T extends GsModel<T>>(
   _ComputeData<T> data,
 ) async {
-  imageValidationInWorker = true;
   initializeImageDatabase(data.imagesDirectory);
   final valid = <String, GsValidLevel>{};
   for (final item in data.models) {

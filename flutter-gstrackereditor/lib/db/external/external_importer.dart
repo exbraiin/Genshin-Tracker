@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:gsdatabase/gsdatabase.dart';
 import 'package:html/dom.dart' as html;
 import 'package:html/parser.dart' as html;
+import 'package:http/http.dart' as http;
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -22,6 +23,7 @@ abstract class ExternalImporter {
   Future<GsLunarArcana> importLunarArcana(GsLunarArcana item);
   Future<GsSereniteaSet> importSereniteaSet(GsSereniteaSet item);
   Future<GsThespianTrick> importThespianTrick(GsThespianTrick item);
+  Future<Uint8List?> importImage(String url);
 }
 
 final class _ExternalImporterImpl implements ExternalImporter {
@@ -287,6 +289,32 @@ final class _ExternalImporterImpl implements ExternalImporter {
       season: season,
       version: versionId ?? item.version,
     );
+  }
+
+  @override
+  Future<Uint8List?> importImage(String url) async {
+    var uri = Uri.tryParse(url);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) return null;
+
+    if (uri.host == 'static.wikia.nocookie.net' &&
+        !uri.path.contains('/revision/')) {
+      uri = uri.replace(path: '${uri.path}/revision/latest');
+    }
+
+    const headers = {
+      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      'Referer': 'https://www.fandom.com/',
+      'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+          'AppleWebKit/537.36 (KHTML, like Gecko) '
+          'Chrome/131.0.0.0 Safari/537.36',
+    };
+
+    return http
+        .get(uri, headers: headers)
+        .timeout(const Duration(seconds: 20))
+        .then((res) => res.statusCode.between(200, 299) ? res.bodyBytes : null)
+        .catchError((err) => null);
   }
 }
 
