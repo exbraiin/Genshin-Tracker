@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dartx/dartx.dart';
 import 'package:data_editor/db/database.dart';
 import 'package:data_editor/db/external/external_importer.dart';
@@ -25,6 +27,7 @@ final _fandomIcon = Image.asset(Assets.fandomFavicon);
 class GsConfigs<T extends GsModel<T>> {
   final String title;
   final GsModelExt<T> pageBuilder;
+  final Iterable<File> Function(T item) _images;
   final GsItemDecor Function(T item) itemDecoration;
   final List<GsFieldFilter<T>> filters;
   final Iterable<DataButton<T>> import;
@@ -43,6 +46,7 @@ class GsConfigs<T extends GsModel<T>> {
     required this.title,
     required this.pageBuilder,
     required this.itemDecoration,
+    required this._images,
     this.sort,
     this.import = const [],
     this.filters = const [],
@@ -52,6 +56,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsAchievementGroup: GsConfigs<GsAchievementGroup>._(
       title: 'Achievement Category',
       pageBuilder: const vd.GsAchievementGroupExt(),
+      images: (e) => [e.image].whereNotNull(),
       itemDecoration: (item) {
         return GsItemDecor.rarity(
           label: '${item.achievements} (${item.rewards}✦)\n${item.name}',
@@ -66,6 +71,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsAchievement: GsConfigs<GsAchievement>._(
       title: 'Achievement',
       pageBuilder: const vd.GsAchievementExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) {
         return GsItemDecor.rarity(
           label: '${item.name}\n(${item.reward}✦)',
@@ -87,6 +93,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsArtifact: GsConfigs<GsArtifact>._(
       title: 'Artifacts',
       pageBuilder: const vd.GsArtifactExt(),
+      images: (item) => item.pieces.map((e) => e.image).whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -110,6 +117,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsBanner: GsConfigs<GsBanner>._(
       title: 'Banners',
       pageBuilder: const vd.GsBannerExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) {
         final data = item.feature5.firstOrNull;
         final image = data != null
@@ -137,6 +145,8 @@ class GsConfigs<T extends GsModel<T>> {
     GsCharacter: GsConfigs<GsCharacter>._(
       title: 'Characters',
       pageBuilder: const vd.GsCharacterExt(),
+      images: (item) =>
+          [item.image, item.constellationImage, item.fullart].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -176,6 +186,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsCharacterSkin: GsConfigs<GsCharacterSkin>._(
       title: 'Character Outfits',
       pageBuilder: const vd.GsCharacterSkinExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) {
         final char = Database.i.of<GsCharacter>().getItem(item.character);
         return GsItemDecor.rarity(
@@ -196,6 +207,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsMaterial: GsConfigs<GsMaterial>._(
       title: 'Materials',
       pageBuilder: const vd.GsMaterialExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -225,6 +237,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsNamecard: GsConfigs<GsNamecard>._(
       title: 'Namecards',
       pageBuilder: const vd.GsNamecardExt(),
+      images: (item) => [item.image, item.background].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         version: item.version,
@@ -247,6 +260,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsRecipe: GsConfigs<GsRecipe>._(
       title: 'Recipes',
       pageBuilder: const vd.GsRecipeExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -274,6 +288,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsFurnitureChest: GsConfigs<GsFurnitureChest>._(
       title: 'Remarkable Chests',
       pageBuilder: const vd.GsFurnitureChestExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -302,6 +317,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsSereniteaSet: GsConfigs<GsSereniteaSet>._(
       title: 'Sereniteas',
       pageBuilder: const vd.GsSereniteaSetExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         version: item.version,
@@ -331,6 +347,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsSpincrystal: GsConfigs<GsSpincrystal>._(
       title: 'Spincrystals',
       pageBuilder: const vd.GsSpincrystalExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: '${item.number}',
         version: item.version,
@@ -345,6 +362,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsEnvisagedEcho: GsConfigs<GsEnvisagedEcho>._(
       title: 'Envisaged Echo',
       pageBuilder: const vd.GsEnvisagedEchoExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         image: item.image,
@@ -355,6 +373,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsThespianTrick: GsConfigs<GsThespianTrick>._(
       title: 'Thespian Trick',
       pageBuilder: const vd.GsThespianTrickExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) {
         final char = Database.i.of<GsCharacter>().getItem(item.character);
         return GsItemDecor.rarity(
@@ -376,6 +395,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsEvent: GsConfigs<GsEvent>._(
       title: 'Events',
       pageBuilder: const vd.GsEventExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         version: item.version,
@@ -390,6 +410,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsLunarArcana: GsConfigs<GsLunarArcana>._(
       title: 'Lunar Arcana',
       pageBuilder: const vd.GsLunarArcanaExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         version: item.version,
@@ -407,6 +428,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsWeapon: GsConfigs<GsWeapon>._(
       title: 'Weapons',
       pageBuilder: const vd.GsWeaponExt(),
+      images: (item) => [item.image, item.imageAsc].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.rarity(
         label: item.name,
         version: item.version,
@@ -439,6 +461,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsBattlepass: GsConfigs<GsBattlepass>._(
       title: 'Battlepass',
       pageBuilder: const vd.GsBattlepassExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.name,
         version: item.version,
@@ -449,6 +472,7 @@ class GsConfigs<T extends GsModel<T>> {
     GsVersion: GsConfigs<GsVersion>._(
       title: 'Versions',
       pageBuilder: const vd.GsVersionExt(),
+      images: (item) => [item.image].whereNotNull(),
       itemDecoration: (item) => GsItemDecor.color(
         label: item.label,
         version: item.id,
@@ -467,6 +491,10 @@ class GsConfigs<T extends GsModel<T>> {
 
   Future<void> checkItems(vd.DataValidator validator) {
     return validator.checkItems<T>();
+  }
+
+  Iterable<File> getAllImages() {
+    return collection.items.expand((e) => _images(e));
   }
 
   Widget toGridItem(BuildContext context) {

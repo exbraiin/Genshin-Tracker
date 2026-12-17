@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:dartx/dartx_io.dart';
 import 'package:data_editor/configs.dart';
 import 'package:data_editor/db/database.dart';
 import 'package:data_editor/db/external/external_importer.dart';
@@ -9,6 +12,7 @@ import 'package:data_editor/widgets/gs_grid_view.dart';
 import 'package:data_editor/widgets/gs_progress_indicator.dart';
 import 'package:data_editor/widgets/mouse_listener.dart';
 import 'package:data_editor/widgets/text_style_parser.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -77,6 +81,14 @@ class Home extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Data Editor'),
         actions: [
+          if (kDebugMode) ...[
+            BusyWidget(
+              message: 'Prune Invalid Images.',
+              icon: Icons.delete_outline_rounded,
+              onPressed: () => _onPruneImages(context),
+            ),
+            const SizedBox(width: 8),
+          ],
           BusyWidget(
             message: 'Import Achievements from Paimon.moe',
             icon: Icons.download_rounded,
@@ -128,42 +140,88 @@ class Home extends StatelessWidget {
     );
   }
 
-  Future<void> _onImportAchievements(BuildContext context) async {
+  Future<void> _onPruneImages(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    try {
-      final c = await ExternalImporter.i.importAchievements();
-      if (c == null) return;
 
-      String changesToText(int rmv, int mdf, int add) {
-        return '<color=pyro>$rmv</color> | '
-            '<color=geo>$mdf</color> | '
-            '<color=dendro>$add</color>';
-      }
+    final prunable = <File>[];
+    final configs = GsConfigs.getAllConfigs();
+    for (final config in configs) {
+      final items = config.collection.items;
+      if (items.isEmpty) continue;
 
-      messenger.showSnackBar(
-        SnackBar(
-          content: TextParserWidget(
-            'Groups: (${changesToText(c.grpRmv, c.grpMdf, c.grpAdd)})\n'
-            'Achievements: (${changesToText(c.achRmv, c.achMdf, c.achAdd)})',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          backgroundColor: bgColor,
-        ),
-      );
-    } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Could not import!',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: bgColor,
-        ),
-      );
+      final valid = config.getAllImages();
+      if (valid.isEmpty) continue;
+
+      final folder = valid.first.parent;
+      if (!await folder.exists()) continue;
+
+      final list = await folder.list().toList();
+      final images = list.whereType<File>();
+
+      final toPrune = images.where((e) => !valid.any((r) => r.name == e.name));
+      prunable.addAll(toPrune);
     }
+
+    final pruned = prunable.length;
+    for (final file in prunable) {
+      try {
+        await file.delete();
+      } catch (_) {
+        continue;
+      }
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: TextParserWidget(
+          'Images Removed: (<color=pyro>$pruned</color>)',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: bgColor,
+      ),
+    );
+  }
+}
+
+Future<void> _onImportAchievements(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final bgColor = Theme.of(context).scaffoldBackgroundColor;
+  try {
+    final c = await ExternalImporter.i.importAchievements();
+    if (c == null) return;
+
+    String changesToText(int rmv, int mdf, int add) {
+      return '<color=pyro>$rmv</color> | '
+          '<color=geo>$mdf</color> | '
+          '<color=dendro>$add</color>';
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: TextParserWidget(
+          'Groups: (${changesToText(c.grpRmv, c.grpMdf, c.grpAdd)})\n'
+          'Achievements: (${changesToText(c.achRmv, c.achMdf, c.achAdd)})',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: bgColor,
+      ),
+    );
+  } catch (error) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text(
+          'Could not import!',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: bgColor,
+      ),
+    );
   }
 }
