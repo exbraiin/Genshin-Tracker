@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartx/dartx.dart';
 import 'package:data_editor/db/database.dart';
 import 'package:data_editor/db/external/gs_ambr/src/import_api.dart';
+import 'package:data_editor/style/assets.dart';
 import 'package:data_editor/style/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:gsdatabase/gsdatabase.dart';
@@ -12,7 +13,7 @@ final class YattaImporter implements ImportApi {
   static final i = YattaImporter._();
 
   @override
-  final icon = Image.asset('assets/icons/external/yatta_favicon.png');
+  final icon = Image.asset(Assets.yattaFavicon);
   @override
   final name = 'Yatta';
 

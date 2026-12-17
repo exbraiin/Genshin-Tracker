@@ -50,4 +50,10 @@ abstract final class Assets{
 
   /// Item_5_Star.png
   static const item5Star = 'assets/icons/rarity/Item_5_Star.png';
+
+  /// fandom_favicon.png
+  static const fandomFavicon = 'assets/icons/external/fandom_favicon.png';
+
+  /// yatta_favicon.png
+  static const yattaFavicon = 'assets/icons/external/yatta_favicon.png';
 }

@@ -11,6 +11,7 @@ import 'package:data_editor/db_ext/datafields_util.dart';
 import 'package:data_editor/db_ext/src/abstract/gs_model_ext.dart';
 import 'package:data_editor/screens/item_edit_screen.dart';
 import 'package:data_editor/screens/items_list_screen.dart';
+import 'package:data_editor/style/assets.dart';
 import 'package:data_editor/style/style.dart';
 import 'package:data_editor/style/utils.dart';
 import 'package:data_editor/widgets/gs_grid_item.dart';
@@ -19,7 +20,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gsdatabase/gsdatabase.dart';
 
-final _fandomIcon = Image.asset('assets/icons/external/fandom_favicon.png');
+final _fandomIcon = Image.asset(Assets.fandomFavicon);
 
 class GsConfigs<T extends GsModel<T>> {
   final String title;
